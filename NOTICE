@@ -1,0 +1,52 @@
+Pandora HMR2-Pose3D Demo
+Copyright (c) APLUX Pandora
+
+This distribution includes the following components and bundled binaries:
+
+1. Pandora Native SDK and GStreamer Plugin (APLUX Pandora)
+   - sdk/lib/libpandora_hmr2_pose3d.so
+   - gstreamer/plugins/libgstpandorahmr.so
+   - gstreamer/plugins/libgstpandoraoverlay.so (from pandora-gstreamer, Apache-2.0)
+   - sdk/wheels/pandora_runtime-1.2.0-py3-none-linux_aarch64.whl (Apache-2.0)
+   - gstreamer/basics/ (from pandora-gstreamer, Apache-2.0)
+   - pandora-vision (Apache-2.0, statically linked into sdk/lib/libpandora_hmr2_pose3d.so and gstreamer/plugins/libgstpandorahmr.so)
+
+2. OpenSSL (Apache-2.0)
+   - OpenSSL libcrypto is statically linked into sdk/lib/libpandora_hmr2_pose3d.so for AIDEM model decryption.
+   - License: Apache-2.0 (see LICENSES/Apache-2.0.txt).
+
+3. nlohmann/json (MIT License)
+   - Copyright (c) 2013-2022 Niels Lohmann (https://github.com/nlohmann/json)
+   - Header-only JSON library compiled into sdk/lib/libpandora_hmr2_pose3d.so for manifest parsing.
+   - License: MIT (see LICENSES/MIT.txt).
+
+4. Qualcomm AI Engine Direct (QNN 2.48) Runtime Libraries
+   License: Qualcomm Technologies, Inc. (see sdk/lib/qnn248/LICENSE.pdf and sdk/lib/qnn248/NOTICE.txt)
+   - sdk/lib/qnn248/host/libQnnHtp.so
+   - sdk/lib/qnn248/host/libQnnHtpNetRunExtensions.so
+   - sdk/lib/qnn248/host/libQnnHtpV68Stub.so
+   - sdk/lib/qnn248/host/libQnnHtpV73Stub.so
+   - sdk/lib/qnn248/host/libQnnHtpV75Stub.so
+   - sdk/lib/qnn248/host/libQnnHtpV81Stub.so
+   - sdk/lib/qnn248/host/libQnnSystem.so
+   - sdk/lib/qnn248/dsp/v68/libQnnHtpV68Skel.so
+   - sdk/lib/qnn248/dsp/v73/libQnnHtpV73Skel.so
+   - sdk/lib/qnn248/dsp/v75/libQnnHtpV75Skel.so
+   - sdk/lib/qnn248/dsp/v81/libQnnHtpV81Skel.so
+
+5. Upstream Model Reference
+   - TruncHierVFM / HMR2.0 ViT-Base (https://github.com/nttcom/TruncHierVFM, MIT License; see LICENSES/MIT.txt)
+
+6. Sample Media
+   - samples/videos/sample.mp4: 10-second H.264 Constrained Baseline (zero B-frames) excerpt transcoded from `people-detection.mp4` in Intel IoT DevKit sample-videos (https://github.com/intel-iot-devkit/sample-videos).
+     - Author / Copyright: Intel Corporation (Intel IoT DevKit).
+     - License: Creative Commons Attribution 4.0 International (CC-BY-4.0, see LICENSES/CC-BY-4.0.txt).
+   - samples/images/sample.jpg: Single-frame JPEG still extracted from `samples/videos/sample.mp4` (derived from `people-detection.mp4` in Intel IoT DevKit sample-videos, https://github.com/intel-iot-devkit/sample-videos).
+     - Author / Copyright: Intel Corporation (Intel IoT DevKit).
+     - License: Creative Commons Attribution 4.0 International (CC-BY-4.0, see LICENSES/CC-BY-4.0.txt).
+
+7. Python Runtime Dependencies (installed separately via pip, not bundled)
+   - numpy (BSD-3-Clause)
+   - opencv-python-headless (Apache-2.0)
+   - huggingface_hub (Apache-2.0)
+   - pillow (MIT-CMU)
