@@ -19,7 +19,7 @@ Complete [Install](../README.md#1-install) and [Get the model](../README.md#2-ge
 Run 3D human pose estimation on a single image (centered crop or explicit bounding box) and save the projected 24-joint 2D skeleton overlay.
 
 ```bash
-python examples/python/estimate.py --model models --image samples/images/sample.jpg --output out_pose3d.jpg
+python examples/python/estimate.py --model models --image samples/images/bus_stop.jpg --output out_pose3d.jpg
 ```
 
 | Option | Default | Meaning |
@@ -44,7 +44,7 @@ Saved out_pose3d.jpg
 Run the same frame through all four supported Python SDK input types (file path, `PIL.Image`, NumPy BGR/RGB, and zero-copy `NV12Image`) and compare their 3D joint outputs.
 
 ```bash
-python examples/python/estimate_four_inputs.py --model models --image samples/images/sample.jpg
+python examples/python/estimate_four_inputs.py --model models --image samples/images/bus_stop.jpg
 ```
 
 | Option | Default | Meaning |
@@ -68,7 +68,7 @@ Video input:
 python examples/python/estimate_yolov5_combo.py \
   --yolo-model models/yolov5s \
   --hmr-model models \
-  --input samples/videos/sample.mp4 \
+  --input samples/videos/solo_dance.mp4 \
   --output out_combo.mp4
 ```
 
@@ -78,7 +78,7 @@ Image input:
 python examples/python/estimate_yolov5_combo.py \
   --yolo-model models/yolov5s \
   --hmr-model models \
-  --input samples/images/sample.jpg \
+  --input samples/images/bus_stop.jpg \
   --output out_combo.jpg
 ```
 

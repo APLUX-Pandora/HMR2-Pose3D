@@ -1,5 +1,6 @@
 ./sdk/wheels/pandora_runtime-1.2.0-py3-none-linux_aarch64.whl
 ./sdk
+flask>=3.0
 huggingface_hub>=1.0,<2
 numpy>=1.23
 opencv-python-headless>=4.8

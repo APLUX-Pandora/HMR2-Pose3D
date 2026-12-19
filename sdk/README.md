@@ -29,7 +29,7 @@ import cv2
 from pandora_hmr2_pose3d import HMR2Estimator
 
 with HMR2Estimator("models", precision="w8a16") as est:
-    img = cv2.imread("path/to/person.jpg")
+    img = cv2.imread("samples/images/bus_stop.jpg")
     poses = est.estimate(img)
     for p in poses:
         print(p.pred_cam, p.betas.shape, p.joints_3d.shape, p.joints_2d.shape)

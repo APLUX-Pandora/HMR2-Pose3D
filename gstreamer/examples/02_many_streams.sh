@@ -4,7 +4,7 @@
 # compose them into a grid, and serve the combined RTSP stream.
 # Usage:
 #   source gstreamer/setup_env.sh
-#   N=2 INTERVAL=1 gstreamer/examples/02_many_streams.sh [VIDEO=samples/videos/sample.mp4]
+#   N=2 INTERVAL=1 gstreamer/examples/02_many_streams.sh [VIDEO=samples/videos/solo_dance.mp4]
 # Environment overrides: N=2 INTERVAL=0 MODEL=models PRECISION=w8a16 MAX_PERSONS=2 DEVICE_ID=0 PORT=8554
 set -euo pipefail
 
@@ -14,7 +14,7 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 DEMO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 . "$SCRIPT_DIR/../basics/profile.sh"
 
-VIDEO="${1:-$DEMO_ROOT/samples/videos/sample.mp4}"
+VIDEO="${1:-$DEMO_ROOT/samples/videos/solo_dance.mp4}"
 MODEL="${MODEL:-$DEMO_ROOT/models}"
 PRECISION="${PRECISION:-w8a16}"
 MAX_PERSONS="${MAX_PERSONS:-2}"

@@ -73,7 +73,7 @@ static gboolean on_bus_msg(GstBus *bus, GstMessage *msg, gpointer user_data) {
 
 int main(int argc, char **argv) {
     gst_init(&argc, &argv);
-    const char *video = argc > 1 ? argv[1] : "samples/videos/sample.mp4";
+    const char *video = argc > 1 ? argv[1] : "samples/videos/solo_dance.mp4";
     const char *model = argc > 2 ? argv[2] : "models";
     const char *dec = getenv("H264_DEC");
     const char *nv12_caps = getenv("NV12_CAPS");

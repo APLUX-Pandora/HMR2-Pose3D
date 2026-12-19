@@ -3,7 +3,7 @@
 # Note: always feed hardware-decoded NV12 directly into pandorahmrpreproc; avoid videoconvert to RGB.
 # Usage:
 #   source gstreamer/setup_env.sh
-#   FORMAT=all gstreamer/examples/05_input_formats.sh [VIDEO=samples/videos/sample.mp4]
+#   FORMAT=all gstreamer/examples/05_input_formats.sh [VIDEO=samples/videos/solo_dance.mp4]
 # Environment overrides: FORMAT=egl|cpu|rgb|all MODEL=models PRECISION=w8a16 DEVICE_ID=0
 set -euo pipefail
 
@@ -11,7 +11,7 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 DEMO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 . "$SCRIPT_DIR/../basics/profile.sh"
 
-VIDEO="${1:-$DEMO_ROOT/samples/videos/sample.mp4}"
+VIDEO="${1:-$DEMO_ROOT/samples/videos/solo_dance.mp4}"
 MODEL="${MODEL:-$DEMO_ROOT/models}"
 PRECISION="${PRECISION:-w8a16}"
 DEVICE_ID="${DEVICE_ID:-0}"

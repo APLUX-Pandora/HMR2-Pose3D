@@ -89,7 +89,7 @@ Serves a 2x2 mosaic at `rtsp://<board-ip>:8554/mosaic`. Adjust `N`, `INTERVAL`, 
 In one terminal, serve the sample video as a live RTSP source:
 
 ```bash
-gstreamer/basics/05_rtsp_serve.sh samples/videos/sample.mp4
+gstreamer/basics/05_rtsp_serve.sh samples/videos/solo_dance.mp4
 ```
 
 In a second terminal:
@@ -105,7 +105,7 @@ Python (uses system Python with PyGObject `gi` bindings):
 
 ```bash
 source gstreamer/setup_env.sh
-/usr/bin/python3 gstreamer/examples/04_read_results/read_results.py --video samples/videos/sample.mp4 --model models
+/usr/bin/python3 gstreamer/examples/04_read_results/read_results.py --video samples/videos/solo_dance.mp4 --model models
 ```
 
 C:
@@ -114,7 +114,7 @@ C:
 source gstreamer/setup_env.sh
 source gstreamer/basics/profile.sh
 gstreamer/examples/04_read_results/build.sh
-gstreamer/examples/04_read_results/read_results samples/videos/sample.mp4 models
+gstreamer/examples/04_read_results/read_results samples/videos/solo_dance.mp4 models
 ```
 
 ### 05 Input formats

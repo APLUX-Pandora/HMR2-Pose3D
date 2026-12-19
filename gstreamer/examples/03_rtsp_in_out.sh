@@ -2,7 +2,7 @@
 # Pull a live RTSP stream, run the v2 three-element HMR2 chain with a leaky queue
 # so inference never backs up the live decoder.
 # Usage:
-#   # Terminal 1: gstreamer/basics/05_rtsp_serve.sh samples/videos/sample.mp4
+#   # Terminal 1: gstreamer/basics/05_rtsp_serve.sh samples/videos/solo_dance.mp4
 #   # Terminal 2:
 #   source gstreamer/setup_env.sh
 #   gstreamer/examples/03_rtsp_in_out.sh [RTSP_URL=rtsp://127.0.0.1:8554/live]

@@ -31,7 +31,7 @@ def resolve_board_profile() -> Tuple[str, str]:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Inspect v2 HMR2 GStreamer pipeline results.")
-    parser.add_argument("--video", default="samples/videos/sample.mp4")
+    parser.add_argument("--video", default="samples/videos/solo_dance.mp4")
     parser.add_argument("--model", default="models")
     parser.add_argument("--precision", default="w8a16")
     parser.add_argument("--device-id", type=int, default=0)

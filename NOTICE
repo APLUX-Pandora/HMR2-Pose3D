@@ -38,14 +38,19 @@ This distribution includes the following components and bundled binaries:
    - TruncHierVFM / HMR2.0 ViT-Base (https://github.com/nttcom/TruncHierVFM, MIT License; see LICENSES/MIT.txt)
 
 6. Sample Media
-   - samples/videos/sample.mp4: 10-second H.264 Constrained Baseline (zero B-frames) excerpt transcoded from `people-detection.mp4` in Intel IoT DevKit sample-videos (https://github.com/intel-iot-devkit/sample-videos).
-     - Author / Copyright: Intel Corporation (Intel IoT DevKit).
-     - License: Creative Commons Attribution 4.0 International (CC-BY-4.0, see LICENSES/CC-BY-4.0.txt).
-   - samples/images/sample.jpg: Single-frame JPEG still extracted from `samples/videos/sample.mp4` (derived from `people-detection.mp4` in Intel IoT DevKit sample-videos, https://github.com/intel-iot-devkit/sample-videos).
-     - Author / Copyright: Intel Corporation (Intel IoT DevKit).
-     - License: Creative Commons Attribution 4.0 International (CC-BY-4.0, see LICENSES/CC-BY-4.0.txt).
+   - samples/images/bus_stop.jpg: "Moscow, Paveletskaya Square, people at bus stop Sept 2025 01" by Retired electrician via Wikimedia Commons (https://commons.wikimedia.org/wiki/File:Moscow,_Paveletskaya_Square,_people_at_bus_stop_Sept_2025_01.jpg), downscaled to 1920 px wide.
+     - License: CC0 1.0 Universal (Public Domain Dedication, see LICENSES/CC0-1.0.txt).
+   - samples/images/canal_path.jpg: "People, walking over the gravel path along the canal Kattenburgervaart" by Fons Heijnsbroek via Wikimedia Commons (https://commons.wikimedia.org/wiki/File:People,_walking_over_the_gravel_path_along_the_canal_Kattenburgervaart;_free_photo_Amsterdam_city,_Fons_Heijnsbroek_01-2022.jpg), downscaled to 1920 px wide.
+     - License: CC0 1.0 Universal (Public Domain Dedication, see LICENSES/CC0-1.0.txt).
+   - samples/images/street.jpg: "Street view in the quite Utrechtsestraat with people walking & talking" by Fons Heijnsbroek via Wikimedia Commons (https://commons.wikimedia.org/wiki/File:Street_view_in_the_quite_Utrechtsestraat_with_people_walking_%26_talking;_free_photo_Amsterdam,_Fons_Heijnsbroek_12-10-2021.jpg), downscaled to 1920 px wide.
+     - License: CC0 1.0 Universal (Public Domain Dedication, see LICENSES/CC0-1.0.txt).
+   - samples/videos/solo_dance.mp4: "Berlin girl turning a hula hoop, Berlin 2013 (2013-08-23 by Thomas Quine)" by Thomas Quine via Wikimedia Commons (https://commons.wikimedia.org/wiki/File:Berlin_girl_turning_a_hula_hoop,_Berlin_2013_(2013-08-23_by_Thomas_Quine).webm), trimmed to 13 s and transcoded to 720p 25 fps H.264 MP4 without audio.
+     - License: Creative Commons Attribution 2.0 Generic (CC BY 2.0, see LICENSES/CC-BY-2.0.txt).
+   - samples/videos/duo_workout.mp4: "Thierry Gilletto et Axelle Clerc Berthilier à l'entraînement - 2" by Benoît Prieur via Wikimedia Commons (https://commons.wikimedia.org/wiki/File:Thierry_Gilletto_et_Axelle_Clerc_Berthilier_%C3%A0_l%27entra%C3%AEnement_-_2.webm), trimmed to 11 s and transcoded to 720p 25 fps H.264 MP4 without audio.
+     - License: CC0 1.0 Universal (Public Domain Dedication, see LICENSES/CC0-1.0.txt).
 
 7. Python Runtime Dependencies (installed separately via pip, not bundled)
+   - flask (BSD-3-Clause)
    - numpy (BSD-3-Clause)
    - opencv-python-headless (Apache-2.0)
    - huggingface_hub (Apache-2.0)

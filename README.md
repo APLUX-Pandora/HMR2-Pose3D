@@ -63,13 +63,12 @@ hf download APLUX-Pandora/HMR2-Pose3D --local-dir models --include "targets/qcs8
 
 ## 3. Run the Web Demo
 
-Run the single-image estimation example from the Demo root:
-
 ```bash
-python examples/python/estimate.py --model models --image samples/images/sample.jpg --output out_pose3d.jpg
+bash demo/python/run.sh --port 8080
+bash demo/gstreamer/run.sh --port 51121
 ```
 
-For real-time multi-person video pipelines and RTSP streaming, see [GStreamer](#5-gstreamer) below.
+Open `http://<device-ip>:8080/` for single-image 2D + interactive 3D SMPL pose estimation, or `http://<device-ip>:51121/` for multi-stream GStreamer RTSP streaming. Stop either server with `Ctrl+C`. See the [Web Demo guide](demo/README.md).
 
 ## 4. Python Usage
 
@@ -77,10 +76,10 @@ In the same environment, from the Demo root:
 
 ```python
 import cv2
-from pandora_hmr2_pose3d import HMR2Estimator, draw_pose_2d
+from pandora_hmr2_pose3d import HMR2Estimator
 
 with HMR2Estimator("models", precision="w8a16") as est:
-    img = cv2.imread("samples/images/sample.jpg")
+    img = cv2.imread("samples/images/bus_stop.jpg")
     poses = est.estimate(img)
     for p in poses:
         print(p.pred_cam, p.betas.shape, p.joints_3d.shape, p.joints_2d.shape)
@@ -102,6 +101,7 @@ Open the printed `rtsp://` address in VLC or ffplay on your computer. More in th
 
 ## Documentation
 
+- [Web Demo guide](demo/README.md): single-image Python Web Demo and multi-stream GStreamer RTSP Web Demo
 - [Model setup](docs/MODEL_SETUP.md): device requirements, targets, download and folder layout
 - [Python API](sdk/PYTHON_API.md): every public class, method and parameter
 - [Runtime API](sdk/RUNTIME_API.md): hardware affinity, QNN performance modes and device selection
