@@ -6,13 +6,13 @@
 
 ```python
 import cv2
-from pandora_hmr2_pose3d import HMR2Estimator, draw_pose_2d
+from pandora_hmr2_pose3d import HMR2Estimator
 
-with HMR2Estimator("models", precision="w8a16") as est:
-    img = cv2.imread("path/to/person.jpg")
+with HMR2Estimator.from_pretrained("models", precision="w8a16") as est:
+    img = cv2.imread("samples/images/bus_stop.jpg")
     poses = est.estimate(img)
     for p in poses:
-        print(p.pred_cam, p.betas.shape, p.joints_3d.shape, p.joints_2d.shape)
+        print(p.joints_2d.shape, p.joints_3d.shape, p.betas.shape)
     print(f"NPU: {est.last_inference_ms:.2f} ms")
 ```
 
@@ -20,7 +20,8 @@ with HMR2Estimator("models", precision="w8a16") as est:
 
 | Name | Signature | Returns | Purpose |
 | --- | --- | --- | --- |
-| `HMR2Estimator` | `(model_dir, precision="w8a16", *, runtime=None, lib_path=None)` | `HMR2Estimator` | Load a model folder |
+| `HMR2Estimator.from_pretrained` | `(model_dir, *, precision="w8a16", runtime=None)` | `HMR2Estimator` | Recommended loader for a local model folder |
+| `HMR2Estimator` | `(model_dir, precision="w8a16", *, runtime=None, lib_path=None)` | `HMR2Estimator` | Direct constructor for a local model folder |
 | `HMR2Estimator.estimate` | `(image, bboxes=None, scores=None, color="bgr")` | `List[Pose3DResult]` | Estimate 3D pose from path, PIL image, NumPy BGR/RGB, or `NV12Image` |
 | `HMR2Estimator.info` | property | `ModelInfo` | Read model input size, joint count, focal length, and active target |
 | `HMR2Estimator.last_inference_ms` | property | `float` | Last native QNN NPU execution latency in milliseconds |
@@ -80,7 +81,7 @@ For fastest video/camera inference in Python, pass `NV12Image` directly so YUVâ†
 Use `HMR2Estimator` in a `with` block or call `close()` when finished. Calling `info` or `estimate()` after `close()` raises `RuntimeError`. Returned `Pose3DResult` arrays are owned by Python (`numpy.ndarray`) and remain valid after `close()`. Calling `close()` more than once is safe.
 
 ```python
-est = HMR2Estimator("models")
+est = HMR2Estimator.from_pretrained("models", precision="w8a16")
 try:
     poses = est.estimate(img)
 finally:
@@ -89,4 +90,4 @@ finally:
 
 ## Advanced
 
-For multi-person scenes, pair `HMR2Estimator` with an upstream person detector (see `examples/python/estimate_yolov5_combo.py` in [examples](../examples/README.md)). For CPU affinity, QNN performance modes, priority, and NPU device selection, see [Runtime](RUNTIME_API.md).
+For multi-person scenes, pair `HMR2Estimator` with an upstream person detector such as `YOLOv8s-Pose` (`w8a8`, from `APLUX-Pandora/YOLOv8-Pose`) and pass `bboxes` / `scores` into `estimate()` (see `examples/python/estimate_yolov8_pose_combo.py` in [examples](../examples/README.md)). For CPU affinity, QNN performance modes, priority, and NPU device selection, see [Runtime](RUNTIME_API.md).

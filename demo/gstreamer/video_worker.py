@@ -27,10 +27,9 @@ import gi
 
 gi.require_version("Gst", "1.0")
 gi.require_version("GstApp", "1.0")
-gi.require_version("GstPbutils", "1.0")
 gi.require_version("GstRtspServer", "1.0")
 gi.require_version("GstVideo", "1.0")
-from gi.repository import GLib, Gst, GstApp, GstPbutils, GstRtspServer, GstVideo  # noqa: E402, F401
+from gi.repository import GLib, Gst, GstApp, GstRtspServer, GstVideo  # noqa: E402, F401
 
 ROOT = Path(__file__).resolve().parents[2]
 MAX_STREAMS = 4
@@ -65,35 +64,46 @@ def board_profile():
 def probe(source, target):
     """Verify SOURCE is H.264 up to 1920x1088 and extract byte-stream H.264 to TARGET."""
     Gst.init(None)
-    try:
-        info = GstPbutils.Discoverer.new(10 * Gst.SECOND).discover_uri(Gst.filename_to_uri(str(source)))
-    except GLib.Error:
-        return {"error": "Not a readable video file"}
-    videos = info.get_video_streams()
-    if not videos:
-        return {"error": "The file has no video"}
-    v = videos[0]
-    if not v.get_caps().to_string().startswith("video/x-h264"):
-        return {"error": "Only H.264 video is supported"}
-    if v.get_width() > 1920 or v.get_height() > 1088:
-        return {"error": "Use video up to 1920x1080"}
-    num, den = v.get_framerate_num(), v.get_framerate_denom()
-    if not num or not den:
-        num, den = 30, 1
     pipe = Gst.parse_launch(
-        f'filesrc location="{source}" ! qtdemux ! h264parse config-interval=-1 '
+        f'filesrc location="{source}" ! qtdemux ! h264parse name=hp config-interval=-1 '
         f'! video/x-h264,stream-format=byte-stream,alignment=au ! filesink location="{target}"'
     )
+    hp = pipe.get_by_name("hp")
+    meta = {}
+
+    def _on_caps(pad, _pspec):
+        caps = pad.get_current_caps()
+        if caps and caps.get_size() > 0:
+            st = caps.get_structure(0)
+            ok_w, w = st.get_int("width")
+            ok_h, h = st.get_int("height")
+            if ok_w and ok_h:
+                meta["width"], meta["height"] = w, h
+            ok_f, num, den = st.get_fraction("framerate")
+            if ok_f and num and den:
+                meta["num"], meta["den"] = num, den
+
+    hp.get_static_pad("src").connect("notify::caps", _on_caps)
     pipe.set_state(Gst.State.PLAYING)
     msg = pipe.get_bus().timed_pop_filtered(120 * Gst.SECOND, Gst.MessageType.EOS | Gst.MessageType.ERROR)
+    ok_d, dur = pipe.query_duration(Gst.Format.TIME)
+    if "width" not in meta:
+        _on_caps(hp.get_static_pad("src"), None)
     pipe.set_state(Gst.State.NULL)
-    if msg is None or msg.type != Gst.MessageType.EOS:
-        return {"error": "Could not read the H.264 stream (use an mp4 file)"}
+    if msg is None or msg.type != Gst.MessageType.EOS or "width" not in meta:
+        Path(target).unlink(missing_ok=True)
+        return {"error": "Could not read the H.264 stream (use an H.264 mp4 file)"}
+    w, h = meta["width"], meta["height"]
+    if w > 1920 or h > 1088:
+        Path(target).unlink(missing_ok=True)
+        return {"error": "Use video up to 1920x1080"}
+    num, den = meta.get("num", 30), meta.get("den", 1)
+    seconds = round(dur / Gst.SECOND, 1) if (ok_d and dur > 0) else 0.0
     return {
-        "width": v.get_width(),
-        "height": v.get_height(),
+        "width": w,
+        "height": h,
         "framerate": f"{num}/{den}",
-        "seconds": round(info.get_duration() / Gst.SECOND, 1),
+        "seconds": seconds,
     }
 
 
@@ -161,6 +171,7 @@ class Worker:
         self.max_persons = int(config.get("max_persons", DEFAULT_MAX_PERSONS))
         self.score_threshold = float(config.get("score_threshold", 0.35))
         self.yolo_model = config.get("yolo_model")
+        self.detector_mode = config.get("detector_mode") or "yolov8_pose"
         self.has_hmr = any(item.get("enabled", True) for item in self.inputs)
         self.has_yolo = bool(self.yolo_model) and self.has_hmr
 
@@ -203,11 +214,19 @@ class Worker:
 
         parts = []
         if self.has_yolo:
-            parts.append(
-                f"pandorayolov5preproc name=ypre interval={self.interval} ! {QUEUE} "
-                f'! pandorayolov5infer name=yinf model="{self.yolo_model}" precision=w8a8 ! {QUEUE} '
-                f"! pandorayolov5post name=ypost class-id=0 score-threshold={self.score_threshold} post-messages=false"
-            )
+            if self.detector_mode == "yolov8_pose":
+                parts.append(
+                    f"pandorayolov8posepreproc name=ypre interval={self.interval} ! {QUEUE} "
+                    f'! pandorayolov8poseinfer name=yinf model="{self.yolo_model}" precision=w8a8 ! {QUEUE} '
+                    f"! pandorayolov8posepost name=ypost score-threshold={self.score_threshold} "
+                    f"max-detections={self.max_persons} post-messages=false"
+                )
+            else:
+                parts.append(
+                    f"pandorayolov5preproc name=ypre interval={self.interval} ! {QUEUE} "
+                    f'! pandorayolov5infer name=yinf model="{self.yolo_model}" precision=w8a8 ! {QUEUE} '
+                    f"! pandorayolov5post name=ypost class-id=0 score-threshold={self.score_threshold} post-messages=false"
+                )
         if self.has_hmr:
             parts.append(
                 f"pandorahmrpreproc name=hpre interval={self.interval} max-persons={self.max_persons} person-class-id=0 ! {QUEUE} "
@@ -327,8 +346,11 @@ class Worker:
                         if yolo_count == 0:
                             to_remove.append(meta)
                         else:
-                            # Keep HMR2 ROIs (carrying PandoraDrawing); drop raw YOLO-only ROIs
-                            if hasattr(meta, "get_param") and meta.get_param("PandoraDrawing") is None:
+                            # Keep HMR2 ROIs (PandoraDrawing without upstream PoseEstimation); drop upstream ROIs
+                            if hasattr(meta, "get_param") and (
+                                meta.get_param("PandoraDrawing") is None
+                                or meta.get_param("PoseEstimation") is not None
+                            ):
                                 to_remove.append(meta)
                     return True
 

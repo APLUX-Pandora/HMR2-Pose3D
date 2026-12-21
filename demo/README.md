@@ -19,7 +19,7 @@ Open `http://<device-ip>:8080/`, pick a sample image from `samples/images/` or u
 
 - **2D + 3D view**: displays projected 24-joint SMPL skeletons on the input image alongside an interactive 3D SMPL skeleton canvas (click a person box or person chip to switch subjects; drag to rotate, scroll to zoom).
 - **Score threshold and metrics**: adjust the person score threshold slider (when a person detector is enabled) and inspect per-request NPU and end-to-end latency.
-- **Optional person detector**: pass `--yolo-dir <path>` or set `PANDORA_YOLO_MODEL=<path>` with `pandora_yolov5` installed (Pandora YOLOv5s W8A8) to enable multi-person detection and empty-frame suppression (frames with no person return 0 persons without drawing a fallback skeleton). Without a detector, the server falls back to single-person centered-crop estimation and notes the fallback status in the page.
+- **Optional person detector**: download `yolov8s_pose` (`w8a8` from [APLUX-Pandora/YOLOv8-Pose](https://huggingface.co/APLUX-Pandora/YOLOv8-Pose)) into `upstream_models/yolov8s_pose` (or pass `--pose-dir <path>` / `--yolo-dir <path>` or set `PANDORA_YOLO_MODEL=<path>`) with `pandora_yolov8_pose` installed to enable multi-person detection and empty-frame suppression (frames with no person return 0 persons without drawing a fallback skeleton). Without a detector, the server falls back to single-person centered-crop estimation and notes the fallback status in the page.
 
 ## Multi-stream video (`demo/gstreamer/`)
 
@@ -37,5 +37,5 @@ Open `http://<device-ip>:51121/`, choose up to 4 inputs (bundled sample videos i
 | `rtsp://<device-ip>:8554/zoom` | The selected stream at its native resolution |
 
 - **Live controls**: adjust **Interval**, **Max persons**, and **Score** while the pipeline is running without restarting the session, and monitor 60-second per-core CPU/memory charts alongside per-stream decoded FPS, analyses/s, and person counts (from `pandorahmrpost` `pandora-detections` bus messages).
-- **Optional person detector**: pass `--yolo-dir <path>` (or set `PANDORA_YOLO_MODEL`) with `libgstpandorayolov5.so` on `GST_PLUGIN_PATH` (or via `--yolo-plugin-dir`) to cascade `pandorayolov5preproc` / `pandorayolov5infer` / `pandorayolov5post` ahead of HMR2-Pose3D. Without it, the pipeline runs HMR2-Pose3D in single-person centered-crop mode and shows a fallback notice.
+- **Optional person detector**: download `yolov8s_pose` (`w8a8`) into `upstream_models/yolov8s_pose` (or pass `--pose-dir <path>` / `--yolo-dir <path>` or set `PANDORA_YOLO_MODEL`) with `libgstpandorayolov8pose.so` on `GST_PLUGIN_PATH` (or via `--pose-plugin-dir` / `--yolo-plugin-dir`) to cascade `pandorayolov8posepreproc` / `pandorayolov8poseinfer` / `pandorayolov8posepost` ahead of HMR2-Pose3D. Without it, the pipeline runs HMR2-Pose3D in single-person centered-crop mode and shows a fallback notice.
 - **System Python**: `demo/gstreamer/video_worker.py` runs under `/usr/bin/python3` (which provides `python3-gi`); use `--system-python` to select another interpreter and `--rtsp-port` to change the RTSP port.

@@ -61,6 +61,12 @@ hf download APLUX-Pandora/HMR2-Pose3D --local-dir models --exclude "targets/*" -
 hf download APLUX-Pandora/HMR2-Pose3D --local-dir models --include "targets/qcs8550_qnn248/*"
 ```
 
+Optional (multi-person scenes): download the upstream `yolov8s_pose` (`w8a8`) model into a separate `upstream_models/` directory from [APLUX-Pandora/YOLOv8-Pose](https://huggingface.co/APLUX-Pandora/YOLOv8-Pose) (replace `qcs8550` with your device SoC; keep `models/` for HMR2-Pose3D only):
+
+```bash
+hf download APLUX-Pandora/YOLOv8-Pose --local-dir upstream_models --include "yolov8s_pose/model.json" --include "yolov8s_pose/qcs8550/w8a8/*"
+```
+
 ## 3. Run the Web Demo
 
 ```bash
@@ -74,16 +80,37 @@ Open `http://<device-ip>:8080/` for single-image 2D + interactive 3D SMPL pose e
 
 In the same environment, from the Demo root:
 
+**Single-person image (no upstream model):**
+
 ```python
 import cv2
 from pandora_hmr2_pose3d import HMR2Estimator
 
-with HMR2Estimator("models", precision="w8a16") as est:
+with HMR2Estimator.from_pretrained("models", precision="w8a16") as est:
     img = cv2.imread("samples/images/bus_stop.jpg")
     poses = est.estimate(img)
     for p in poses:
-        print(p.pred_cam, p.betas.shape, p.joints_3d.shape, p.joints_2d.shape)
+        print(p.joints_2d.shape, p.joints_3d.shape, p.betas.shape)
     print(f"NPU: {est.last_inference_ms:.2f} ms")
+```
+
+**Optional: Multi-person with upstream `YOLOv8s-Pose` (`w8a8`):**
+
+Requires first installing `pandora_yolov8_pose` from [APLUX-Pandora/YOLOv8-Pose](https://github.com/APLUX-Pandora/YOLOv8-Pose) into the active `.venv` (not installed by `requirements.txt`) and downloading the optional `yolov8s_pose` (`w8a8`) model (see [Get the model](#2-get-the-model)).
+
+```python
+import cv2
+from pandora_yolov8_pose import PoseEstimationModel
+from pandora_hmr2_pose3d import HMR2Estimator
+
+with PoseEstimationModel.from_pretrained("upstream_models/yolov8s_pose", precision="w8a8") as det, \
+     HMR2Estimator.from_pretrained("models", precision="w8a16") as hmr:
+    frame_bgr = cv2.imread("samples/images/bus_stop.jpg")
+    frame_rgb = cv2.cvtColor(frame_bgr, cv2.COLOR_BGR2RGB)
+    det_res = det(frame_rgb, score_threshold=0.5)
+    bboxes = [tuple(map(float, b)) for b in det_res.boxes]
+    scores = [float(s) for s in det_res.det_scores]
+    poses = hmr.estimate(frame_bgr, bboxes=bboxes, scores=scores)
 ```
 
 More in the [Python API](sdk/PYTHON_API.md) and [examples](examples/README.md).

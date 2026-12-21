@@ -19,13 +19,21 @@ def main():
     if img is None:
         raise FileNotFoundError(args.image)
 
-    with HMR2Estimator(args.model, lib_path=args.lib) as est:
+    est_cm = (
+        HMR2Estimator(args.model, lib_path=args.lib)
+        if args.lib
+        else HMR2Estimator.from_pretrained(args.model, precision="w8a16")
+    )
+    with est_cm as est:
         print(f"Loaded {est.info}")
         bboxes = [args.bbox] if args.bbox else None
         results = est.estimate(img, bboxes=bboxes)
         print(f"Estimated {len(results)} person(s) in {est.last_inference_ms:.2f} ms NPU")
         for i, r in enumerate(results):
-            print(f"  [{i}] pred_cam={r.pred_cam.round(3)}, betas[:4]={r.betas[:4].round(3)}, pelvis_3d={r.joints_3d[0].round(3)}")
+            print(
+                f"  [{i}] pred_cam={r.pred_cam.round(3)}, "
+                f"betas[:4]={r.betas[:4].round(3)}, pelvis_3d={r.joints_3d[0].round(3)}"
+            )
         vis = draw_pose_2d(img, results)
         cv2.imwrite(args.output, vis)
         print(f"Saved {args.output}")

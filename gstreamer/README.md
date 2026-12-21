@@ -75,6 +75,7 @@ Advanced uses. Run them on the board from the Demo root, after `source gstreamer
 | [03 RTSP in and out](#03-rtsp-in-and-out) | Pulls a live RTSP stream through a leaky queue into the three-element chain |
 | [04 Read the results](#04-read-the-results) | Reads `GstPandoraPose3DMeta` (C) or `pandora-detections` bus messages (Python) |
 | [05 Input formats](#05-input-formats) | Compares `NV12 EGL`, `NV12 CPU`, and `RGB` input/backend paths |
+| [06 YOLOv8s-Pose combo](#06-yolov8s-pose-combo) | Cascades upstream `pandorayolov8pose` (`yolov8s_pose` `w8a8`) ahead of HMR2-Pose3D for multi-person 3D pose RTSP streaming |
 
 ### 02 Many streams
 
@@ -82,7 +83,7 @@ Advanced uses. Run them on the board from the Demo root, after `source gstreamer
 N=2 INTERVAL=1 gstreamer/examples/02_many_streams.sh
 ```
 
-Serves a 2x2 mosaic at `rtsp://<board-ip>:8554/mosaic`. Adjust `N`, `INTERVAL`, and `MAX_PERSONS` according to your target NPU budget.
+Serves a 2x1 mosaic (or up to a 2x2 grid for `N=4`) at `rtsp://<board-ip>:8554/mosaic`. Adjust `N`, `INTERVAL`, and `MAX_PERSONS` according to your target NPU budget.
 
 ### 03 RTSP in and out
 
@@ -121,6 +122,17 @@ gstreamer/examples/04_read_results/read_results samples/videos/solo_dance.mp4 mo
 
 ```bash
 FORMAT=all gstreamer/examples/05_input_formats.sh
+```
+
+### 06 YOLOv8s-Pose combo
+
+Cascade upstream `pandorayolov8posepreproc` / `pandorayolov8poseinfer` / `pandorayolov8posepost` (`yolov8s_pose` `w8a8`, from [APLUX-Pandora/YOLOv8-Pose](https://github.com/APLUX-Pandora/YOLOv8-Pose)) ahead of HMR2-Pose3D so each detected person gets an independent 3D SMPL pose:
+
+```bash
+source gstreamer/setup_env.sh
+POSE_PLUGIN_DIR=/path/to/YOLOv8-Pose/gstreamer/plugins \
+  POSE_MODEL=upstream_models/yolov8s_pose \
+  gstreamer/examples/06_yolov8_pose_combo.sh samples/videos/duo_workout.mp4
 ```
 
 ## Requirements

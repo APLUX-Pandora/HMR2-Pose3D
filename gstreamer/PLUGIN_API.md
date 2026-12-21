@@ -124,7 +124,7 @@ When `post-messages=true`, `pandorahmrpost` posts a `pandora-detections` bus mes
 ## How it works
 
 - **Three-stage pipelined serial execution**: `pandorahmrpreproc` (dedicated GPU thread using `Pandora::VisionEgl` / CPU NEON fallback and a reusable `GstBufferPool`) → `queue` → `pandorahmrinfer` (NPU execution via `phmr2_estimate_cropped`) → `queue` → `pandorahmrpost` (stateless demux and metadata attachment).
-- **Upstream ROI interop and single-person fallback**: when an upstream detector attaches `GstVideoRegionOfInterestMeta`, `pandorahmrpreproc` filters ROIs by `person-class-id` (or `label="person"`), sorts by confidence, and crops up to `max-persons` boxes; when no ROI is present, it falls back to a centered `4:3` single-person crop.
+- **Upstream ROI interop and single-person fallback**: when an upstream detector (such as `pandorayolov8posepreproc` / `pandorayolov8poseinfer` / `pandorayolov8posepost` with `yolov8s_pose` `w8a8`) attaches `GstVideoRegionOfInterestMeta`, `pandorahmrpreproc` filters ROIs by `person-class-id` (or `label="person"`), sorts by confidence, and crops up to `max-persons` boxes; when no ROI is present, it falls back to a centered `4:3` single-person crop.
 - **Strict frame-to-pose synchronization**: original frames travel alongside batch metadata without `tee` or `metamux`. For live RTSP streams, place `queue max-size-buffers=1 leaky=downstream` before `pandorahmrpreproc` and use `interval` to trade NPU load for full frame-rate passthrough.
 
 ## Errors and limits

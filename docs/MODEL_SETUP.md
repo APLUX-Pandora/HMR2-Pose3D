@@ -28,6 +28,12 @@ hf download APLUX-Pandora/HMR2-Pose3D --local-dir models --include "targets/<tar
 
 Run `hf auth login` first if the repository is private. Keep one target per model folder: to switch devices, move the old `targets/` folder out or download into a new folder.
 
+For optional multi-person detection, download `yolov8s_pose` (`w8a8`) into a separate `upstream_models/` directory from [APLUX-Pandora/YOLOv8-Pose](https://huggingface.co/APLUX-Pandora/YOLOv8-Pose) (use lowercase `<soc>`: `qcs8550`, `qcs9075`, `qcs8625`, or `qcs8275`; keep `models/` for HMR2-Pose3D only):
+
+```bash
+hf download APLUX-Pandora/YOLOv8-Pose --local-dir upstream_models --include "yolov8s_pose/model.json" --include "yolov8s_pose/<soc>/w8a8/*"
+```
+
 ## Folder layout
 
 After the download, `models/` looks like this:

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pandora-hmr2-pose3d"
-version = "1.0.0"
+version = "1.2.0"
 description = "Pandora HMR2.0 ViT-Base 3D Human Pose & Shape SDK for Qualcomm NPU (QNN 2.48)"
 requires-python = ">=3.10"
 dependencies = [

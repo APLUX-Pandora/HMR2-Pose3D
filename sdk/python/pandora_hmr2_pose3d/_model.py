@@ -350,6 +350,17 @@ class HMR2Estimator:
             msg = self._lib.phmr2_last_error().decode("utf-8", errors="replace")
             _raise_c_error(rc, msg)
 
+    @classmethod
+    def from_pretrained(
+        cls,
+        model_dir: str | os.PathLike,
+        *,
+        precision: str = "w8a16",
+        runtime: Optional[Runtime] = None,
+    ) -> "HMR2Estimator":
+        """Load a local HMR2-Pose3D model directory containing ``models.json``."""
+        return cls(model_dir, precision=precision, runtime=runtime)
+
     def _ensure_open(self) -> None:
         if not getattr(self, "_handle", None) or not self._handle.value:
             raise RuntimeError("HMR2Estimator is closed")

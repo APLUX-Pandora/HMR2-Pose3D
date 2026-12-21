@@ -6,7 +6,7 @@
 | --- | --- |
 | [python/estimate.py](python/estimate.py) | Single-image 3D human pose estimation and 2D skeleton visualization |
 | [python/estimate_four_inputs.py](python/estimate_four_inputs.py) | Comparing all four input types: file path, `PIL.Image`, NumPy BGR/RGB, and zero-copy `NV12Image` |
-| [python/estimate_yolov5_combo.py](python/estimate_yolov5_combo.py) | Optional: multi-person 3D pose estimation on image or video paired with an upstream YOLOv5s person detector |
+| [python/estimate_yolov8_pose_combo.py](python/estimate_yolov8_pose_combo.py) | Multi-person 3D pose estimation on image or video paired with upstream `YOLOv8s-Pose` (`w8a8`) |
 
 ## Before you run
 
@@ -53,30 +53,30 @@ python examples/python/estimate_four_inputs.py --model models --image samples/im
 | `--precision` | `w8a16` | Quantized precision |
 | `--image` | required | Input image path |
 
-### estimate_yolov5_combo.py (Optional)
+### estimate_yolov8_pose_combo.py (Optional)
 
-Optional multi-person example combining an upstream YOLOv5s person detector (`class_id=0`) with `HMR2Estimator` on a video or single image.
+Multi-person example combining upstream Pandora `YOLOv8s-Pose` (`w8a8`, from [APLUX-Pandora/YOLOv8-Pose](https://github.com/APLUX-Pandora/YOLOv8-Pose)) with `HMR2Estimator` on a video or single image, passing detected person `boxes` and `det_scores` into `HMR2Estimator.estimate()`.
 
 **Prerequisites (optional, not installed by `requirements.txt`):**
 
-1. Install the Pandora YOLOv5 SDK (`pandora_yolov5`) from [APLUX-Pandora/YOLOv5](https://github.com/APLUX-Pandora/YOLOv5) into the active `.venv`.
-2. Download the published Pandora YOLOv5s W8A8 model into `models/yolov5s` following that repository's Model Setup instructions.
+1. Install the Pandora YOLOv8-Pose SDK (`pandora_yolov8_pose`) from [APLUX-Pandora/YOLOv8-Pose](https://github.com/APLUX-Pandora/YOLOv8-Pose) into the active `.venv`.
+2. Download the published `yolov8s_pose` (`w8a8`) model into `upstream_models/yolov8s_pose` (see [Get the model](../README.md#2-get-the-model)).
 
 Video input:
 
 ```bash
-python examples/python/estimate_yolov5_combo.py \
-  --yolo-model models/yolov5s \
+python examples/python/estimate_yolov8_pose_combo.py \
+  --pose-model upstream_models/yolov8s_pose \
   --hmr-model models \
-  --input samples/videos/solo_dance.mp4 \
+  --input samples/videos/duo_workout.mp4 \
   --output out_combo.mp4
 ```
 
 Image input:
 
 ```bash
-python examples/python/estimate_yolov5_combo.py \
-  --yolo-model models/yolov5s \
+python examples/python/estimate_yolov8_pose_combo.py \
+  --pose-model upstream_models/yolov8s_pose \
   --hmr-model models \
   --input samples/images/bus_stop.jpg \
   --output out_combo.jpg
@@ -84,23 +84,16 @@ python examples/python/estimate_yolov5_combo.py \
 
 | Option | Default | Meaning |
 | --- | --- | --- |
-| `--hmr-model` | required | Path to HMR2 model directory |
-| `--yolo-model` | required | Path to published Pandora YOLOv5s W8A8 model directory |
+| `--hmr-model` | `models` | Path to HMR2 model directory |
+| `--pose-model` | `upstream_models/yolov8s_pose` | Path to published Pandora YOLOv8s-Pose W8A8 model directory |
 | `--input` | required | Input image or video path |
 | `--output` | `out_combo.mp4` | Output image or video path |
 | `--conf` | `0.5` | Person detection confidence threshold |
 | `--max-persons` | `4` | Maximum persons processed per frame |
 | `--max-frames` | `0` | Limit video frames processed (`0` = all) |
-| `--lib` | `None` | Optional explicit path to `libpandora_hmr2_pose3d.so` |
-
-Output (video):
-
-```text
-Processed 250 frames (312 person poses) -> out_combo.mp4 | YOLOv5s NPU avg=4.20 ms, HMR2 NPU avg=4.95 ms, E2E=48.3 FPS
-```
 
 Output (image):
 
 ```text
-Detected 2 person(s) -> out_combo.jpg | YOLOv5s NPU=4.15 ms, HMR2 NPU=7.82 ms
+Detected 2 person(s) -> out_combo.jpg | YOLOv8s-Pose NPU=2.41 ms, HMR2 NPU=8.50 ms
 ```
