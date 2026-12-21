@@ -171,7 +171,7 @@ class Worker:
         self.max_persons = int(config.get("max_persons", DEFAULT_MAX_PERSONS))
         self.score_threshold = float(config.get("score_threshold", 0.35))
         self.yolo_model = config.get("yolo_model")
-        self.detector_mode = config.get("detector_mode") or "yolov8_pose"
+        self.detector_mode = config.get("detector_mode") or "yolov5"
         self.has_hmr = any(item.get("enabled", True) for item in self.inputs)
         self.has_yolo = bool(self.yolo_model) and self.has_hmr
 
@@ -214,19 +214,11 @@ class Worker:
 
         parts = []
         if self.has_yolo:
-            if self.detector_mode == "yolov8_pose":
-                parts.append(
-                    f"pandorayolov8posepreproc name=ypre interval={self.interval} ! {QUEUE} "
-                    f'! pandorayolov8poseinfer name=yinf model="{self.yolo_model}" precision=w8a8 ! {QUEUE} '
-                    f"! pandorayolov8posepost name=ypost score-threshold={self.score_threshold} "
-                    f"max-detections={self.max_persons} post-messages=false"
-                )
-            else:
-                parts.append(
-                    f"pandorayolov5preproc name=ypre interval={self.interval} ! {QUEUE} "
-                    f'! pandorayolov5infer name=yinf model="{self.yolo_model}" precision=w8a8 ! {QUEUE} '
-                    f"! pandorayolov5post name=ypost class-id=0 score-threshold={self.score_threshold} post-messages=false"
-                )
+            parts.append(
+                f"pandorayolov5preproc name=ypre interval={self.interval} ! {QUEUE} "
+                f'! pandorayolov5infer name=yinf model="{self.yolo_model}" precision=w8a8 ! {QUEUE} '
+                f"! pandorayolov5post name=ypost class-id=0 score-threshold={self.score_threshold} post-messages=false"
+            )
         if self.has_hmr:
             parts.append(
                 f"pandorahmrpreproc name=hpre interval={self.interval} max-persons={self.max_persons} person-class-id=0 ! {QUEUE} "

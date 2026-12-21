@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Multi-person 3D human pose image/video example paired with Pandora YOLOv8s-Pose W8A8."""
+"""Multi-person 3D human pose image/video example paired with Pandora YOLOv5s W8A8."""
 import argparse
 import time
 from pathlib import Path
@@ -12,9 +12,9 @@ IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".bmp", ".webp", ".tif", ".tiff"}
 
 def process_frame(det, hmr, frame_bgr, conf: float, max_persons: int):
     frame_rgb = cv2.cvtColor(frame_bgr, cv2.COLOR_BGR2RGB)
-    res = det(frame_rgb, score_threshold=conf, max_detections=max_persons)
+    res = det(frame_rgb, score_threshold=conf, class_id=0, max_detections=max_persons)
     boxes = [tuple(float(v) for v in b) for b in res.boxes]
-    scores = [float(s) for s in res.det_scores]
+    scores = [float(s) for s in res.scores]
     if boxes:
         poses = hmr.estimate(frame_bgr, bboxes=boxes, scores=scores)
         vis = draw_pose_2d(frame_bgr, poses)
@@ -24,13 +24,13 @@ def process_frame(det, hmr, frame_bgr, conf: float, max_persons: int):
 
 def main():
     ap = argparse.ArgumentParser(
-        description="Multi-person 3D human pose estimation paired with Pandora YOLOv8s-Pose W8A8."
+        description="Multi-person 3D human pose estimation paired with Pandora YOLOv5s W8A8 (class_id=0)."
     )
     ap.add_argument("--hmr-model", default="models", help="Path to HMR2 model directory")
     ap.add_argument(
-        "--pose-model",
-        default="upstream_models/yolov8s_pose",
-        help="Path to published Pandora YOLOv8s-Pose W8A8 model directory",
+        "--yolo-model",
+        default="upstream_models/yolov5s",
+        help="Path to published Pandora YOLOv5s W8A8 model directory",
     )
     ap.add_argument("--input", required=True, help="Input image or video path")
     ap.add_argument("--output", default="out_combo.mp4", help="Output image or video path")
@@ -39,14 +39,14 @@ def main():
     ap.add_argument("--max-frames", type=int, default=0, help="Limit video frames processed (0 = all)")
     args = ap.parse_args()
 
-    # Uses published Pandora YOLOv8-Pose package (https://github.com/APLUX-Pandora/YOLOv8-Pose)
-    from pandora_yolov8_pose import PoseEstimationModel
+    # Uses published Pandora YOLOv5 package (https://github.com/APLUX-Pandora/YOLOv5)
+    from pandora_yolov5 import ObjectDetectionModel
 
     in_path = Path(args.input)
     if not in_path.is_file():
         raise FileNotFoundError(str(in_path))
 
-    with PoseEstimationModel.from_pretrained(args.pose_model, precision="w8a8") as det, \
+    with ObjectDetectionModel.from_pretrained(args.yolo_model, precision="w8a8") as det, \
          HMR2Estimator.from_pretrained(args.hmr_model, precision="w8a16") as hmr:
         if in_path.suffix.lower() in IMAGE_EXTS:
             frame_bgr = cv2.imread(str(in_path))
@@ -59,7 +59,7 @@ def main():
                 raise RuntimeError(f"Failed to write output image: {args.output}")
             print(
                 f"Detected {n_poses} person(s) -> {args.output} | "
-                f"YOLOv8s-Pose NPU={yolo_ms:.2f} ms, HMR2 NPU={hmr_ms:.2f} ms"
+                f"YOLOv5s NPU={yolo_ms:.2f} ms, HMR2 NPU={hmr_ms:.2f} ms"
             )
             return
 
@@ -106,7 +106,7 @@ def main():
     e2e_fps = frames / max(elapsed, 1e-6)
     print(
         f"Processed {frames} frames ({total_persons} person poses) -> {args.output} | "
-        f"YOLOv8s-Pose NPU avg={avg_yolo:.2f} ms, HMR2 NPU avg={avg_hmr:.2f} ms, E2E={e2e_fps:.1f} FPS"
+        f"YOLOv5s NPU avg={avg_yolo:.2f} ms, HMR2 NPU avg={avg_hmr:.2f} ms, E2E={e2e_fps:.1f} FPS"
     )
 
 

@@ -76,20 +76,6 @@ def _parse_score(value: Any, default: Optional[float] = DEFAULT_SCORE) -> float:
     return round(val, 3)
 
 
-def _is_pose_model_dir(model_dir: Path) -> bool:
-    if "pose" in model_dir.name.lower():
-        return True
-    meta_file = model_dir / "model.json"
-    if meta_file.is_file():
-        try:
-            text = meta_file.read_text(encoding="utf-8", errors="ignore").lower()
-            if "keypoint" in text or "yolov8" in text:
-                return True
-        except OSError:
-            pass
-    return False
-
-
 def _resolve_yolo_dir(yolo_dir: Optional[Path]) -> Optional[Path]:
     if yolo_dir is not None:
         return yolo_dir.resolve()
@@ -97,10 +83,9 @@ def _resolve_yolo_dir(yolo_dir: Optional[Path]) -> Optional[Path]:
     if env_dir:
         return Path(env_dir).resolve()
     for base_name in ("upstream_models", "models"):
-        for rel in ("yolov8s_pose", "yolov5s"):
-            auto_dir = DEMO / base_name / rel
-            if (auto_dir / "model.json").is_file():
-                return auto_dir.resolve()
+        auto_dir = DEMO / base_name / "yolov5s"
+        if (auto_dir / "model.json").is_file():
+            return auto_dir.resolve()
     return None
 
 
@@ -154,9 +139,9 @@ class VideoSession:
             "mode": "fallback",
             "name": "none",
             "note": (
-                "No upstream YOLOv8s-Pose GStreamer detector active; running HMR2-Pose3D "
+                "No upstream YOLOv5s GStreamer detector active; running HMR2-Pose3D "
                 "in single-person centered-crop mode. Pass --yolo-dir (or PANDORA_YOLO_MODEL) "
-                "with libgstpandorayolov8pose.so on GST_PLUGIN_PATH to enable multi-person detection."
+                "with libgstpandorayolov5.so on GST_PLUGIN_PATH to enable multi-person detection."
             ),
         }
         try:
@@ -169,11 +154,9 @@ class VideoSession:
                         "from gi.repository import Gst; Gst.init(None); "
                         "hmr = all(Gst.ElementFactory.find(e) for e in "
                         "('pandorahmrpreproc', 'pandorahmrinfer', 'pandorahmrpost', 'pandoraoverlay')); "
-                        "yolov8_pose = all(Gst.ElementFactory.find(e) for e in "
-                        "('pandorayolov8posepreproc', 'pandorayolov8poseinfer', 'pandorayolov8posepost')); "
                         "yolov5 = all(Gst.ElementFactory.find(e) for e in "
                         "('pandorayolov5preproc', 'pandorayolov5infer', 'pandorayolov5post')); "
-                        "print(json.dumps({'hmr': hmr, 'yolov8_pose': yolov8_pose, 'yolov5': yolov5}))"
+                        "print(json.dumps({'hmr': hmr, 'yolov5': yolov5}))"
                     ),
                 ],
                 check=False,
@@ -206,21 +189,12 @@ class VideoSession:
             )
 
         if self.yolo_dir is not None:
-            is_pose = _is_pose_model_dir(self.yolo_dir)
             if not (self.yolo_dir / "model.json").is_file():
                 fallback_det["note"] = (
                     f"Upstream detector model.json not found in {self.yolo_dir}; "
                     "falling back to single-person centered-crop mode."
                 )
-            elif is_pose and caps.get("yolov8_pose"):
-                return None, {
-                    "enabled": True,
-                    "mode": "yolov8_pose",
-                    "name": "YOLOv8s-Pose · w8a8",
-                    "model": str(self.yolo_dir),
-                    "note": "Multi-person upstream detector active (libgstpandorayolov8pose.so + YOLOv8s-Pose W8A8).",
-                }
-            elif not is_pose and caps.get("yolov5"):
+            elif caps.get("yolov5"):
                 return None, {
                     "enabled": True,
                     "mode": "yolov5",
@@ -229,9 +203,8 @@ class VideoSession:
                     "note": "Multi-person upstream detector active (libgstpandorayolov5.so + YOLOv5s W8A8).",
                 }
             else:
-                needed = "libgstpandorayolov8pose.so" if is_pose else "libgstpandorayolov5.so"
                 fallback_det["note"] = (
-                    f"Upstream detector model directory provided, but {needed} elements were not found "
+                    "Upstream detector model directory provided, but libgstpandorayolov5.so elements were not found "
                     "on GST_PLUGIN_PATH; falling back to single-person centered-crop mode."
                 )
         return None, fallback_det
@@ -566,19 +539,17 @@ def main() -> None:
     parser.add_argument("--precision", default="w8a16", help="Quantized precision variant (default: w8a16)")
     parser.add_argument(
         "--yolo-dir",
-        "--pose-dir",
         dest="yolo_dir",
         type=Path,
         default=None,
-        help="Optional path to upstream YOLOv8s-Pose W8A8 model directory (or set PANDORA_YOLO_MODEL)",
+        help="Optional path to upstream YOLOv5s W8A8 model directory (or set PANDORA_YOLO_MODEL)",
     )
     parser.add_argument(
         "--yolo-plugin-dir",
-        "--pose-plugin-dir",
         dest="yolo_plugin_dir",
         type=Path,
         default=None,
-        help="Optional directory containing libgstpandorayolov8pose.so (if not already on GST_PLUGIN_PATH)",
+        help="Optional directory containing libgstpandorayolov5.so (if not already on GST_PLUGIN_PATH)",
     )
     parser.add_argument("--host", default="0.0.0.0")
     parser.add_argument("--port", type=int, default=51121)

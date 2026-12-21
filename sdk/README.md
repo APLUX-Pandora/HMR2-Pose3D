@@ -40,22 +40,22 @@ with HMR2Estimator.from_pretrained("models", precision="w8a16") as est:
     print(f"NPU: {est.last_inference_ms:.2f} ms")
 ```
 
-**Optional: Multi-person with upstream `YOLOv8s-Pose` (`w8a8`):**
+**Optional: Multi-person with upstream `YOLOv5s` (`w8a8`):**
 
-Requires first installing `pandora_yolov8_pose` from [APLUX-Pandora/YOLOv8-Pose](https://github.com/APLUX-Pandora/YOLOv8-Pose) into the active `.venv` and downloading the optional `yolov8s_pose` (`w8a8`) model (see [Get the model](../README.md#2-get-the-model)).
+Requires first installing `pandora_yolov5` from [APLUX-Pandora/YOLOv5](https://github.com/APLUX-Pandora/YOLOv5) into the active `.venv` and downloading the optional `yolov5s` (`w8a8`) model (see [Get the model](../README.md#2-get-the-model)).
 
 ```python
 import cv2
-from pandora_yolov8_pose import PoseEstimationModel
+from pandora_yolov5 import ObjectDetectionModel
 from pandora_hmr2_pose3d import HMR2Estimator
 
-with PoseEstimationModel.from_pretrained("upstream_models/yolov8s_pose", precision="w8a8") as det, \
+with ObjectDetectionModel.from_pretrained("upstream_models/yolov5s", precision="w8a8") as det, \
      HMR2Estimator.from_pretrained("models", precision="w8a16") as hmr:
     frame_bgr = cv2.imread("samples/images/bus_stop.jpg")
     frame_rgb = cv2.cvtColor(frame_bgr, cv2.COLOR_BGR2RGB)
-    det_res = det(frame_rgb, score_threshold=0.5)
+    det_res = det(frame_rgb, score_threshold=0.5, class_id=0, max_detections=4)
     bboxes = [tuple(map(float, b)) for b in det_res.boxes]
-    scores = [float(s) for s in det_res.det_scores]
+    scores = [float(s) for s in det_res.scores]
     poses = hmr.estimate(frame_bgr, bboxes=bboxes, scores=scores)
 ```
 

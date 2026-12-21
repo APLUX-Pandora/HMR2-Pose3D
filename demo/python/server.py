@@ -1,11 +1,11 @@
 """HMR2-Pose3D Python Web Demo: single-image 2D + 3D human pose estimation.
 
 Uses the public ``pandora_hmr2_pose3d`` SDK on the device NPU. When the optional
-upstream Pandora YOLOv8s-Pose W8A8 model (``pandora_yolov8_pose`` + model directory
-via ``--yolo-dir`` or ``PANDORA_YOLO_MODEL``, or auto-discovered ``upstream_models/yolov8s_pose``)
-is available, each detected person is estimated independently and frames with no
-person return zero poses. Otherwise the demo gracefully falls back to single-person
-centered-crop estimation and reports the fallback status in the UI.
+upstream Pandora YOLOv5s W8A8 person detector (``pandora_yolov5`` + model directory
+via ``--yolo-dir`` or ``PANDORA_YOLO_MODEL``, or auto-discovered ``upstream_models/yolov5s``)
+is available, each detected person (``class_id=0``) is estimated independently and
+frames with no person return zero poses. Otherwise the demo gracefully falls back
+to single-person centered-crop estimation and reports the fallback status in the UI.
 """
 
 from __future__ import annotations
@@ -43,22 +43,8 @@ def _samples() -> List[str]:
     )
 
 
-def _is_pose_model_dir(model_dir: Path) -> bool:
-    if "pose" in model_dir.name.lower():
-        return True
-    meta_file = model_dir / "model.json"
-    if meta_file.is_file():
-        try:
-            text = meta_file.read_text(encoding="utf-8", errors="ignore").lower()
-            if "keypoint" in text or "yolov8" in text:
-                return True
-        except OSError:
-            pass
-    return False
-
-
 def _load_person_detector(yolo_dir: Optional[Path]) -> Tuple[Any, Dict[str, Any]]:
-    """Try loading optional upstream YOLOv8s-Pose W8A8 (or YOLOv5s W8A8); never hardcode paths."""
+    """Try loading optional upstream YOLOv5s W8A8 person detector; never hardcode paths."""
     candidate = yolo_dir
     explicit = candidate is not None
     if candidate is None:
@@ -68,12 +54,9 @@ def _load_person_detector(yolo_dir: Optional[Path]) -> Tuple[Any, Dict[str, Any]
             explicit = True
         else:
             for base_name in ("upstream_models", "models"):
-                for rel in ("yolov8s_pose", "yolov5s"):
-                    auto_dir = DEMO / base_name / rel
-                    if (auto_dir / "model.json").is_file():
-                        candidate = auto_dir
-                        break
-                if candidate is not None:
+                auto_dir = DEMO / base_name / "yolov5s"
+                if (auto_dir / "model.json").is_file():
+                    candidate = auto_dir
                     break
 
     if candidate is None:
@@ -83,8 +66,8 @@ def _load_person_detector(yolo_dir: Optional[Path]) -> Tuple[Any, Dict[str, Any]
             "name": "none",
             "note": (
                 "No upstream person detector configured; using single-person centered crop. "
-                "Download yolov8s_pose (w8a8) into upstream_models/yolov8s_pose or pass --yolo-dir "
-                "with pandora_yolov8_pose installed to enable multi-person detection."
+                "Download yolov5s (w8a8) into upstream_models/yolov5s or pass --yolo-dir "
+                "with pandora_yolov5 installed to enable multi-person detection."
             ),
         }
 
@@ -99,37 +82,6 @@ def _load_person_detector(yolo_dir: Optional[Path]) -> Tuple[Any, Dict[str, Any]
             ),
         }
 
-    prefer_pose = _is_pose_model_dir(candidate)
-    if prefer_pose:
-        try:
-            from pandora_yolov8_pose import PoseEstimationModel
-        except ImportError:
-            return None, {
-                "enabled": False,
-                "mode": "fallback",
-                "name": "none",
-                "note": (
-                    "pandora_yolov8_pose is not installed; falling back to single-person centered crop. "
-                    "Install pandora_yolov8_pose from APLUX-Pandora/YOLOv8-Pose to enable multi-person detection."
-                ),
-            }
-        try:
-            det = PoseEstimationModel.from_pretrained(str(candidate), precision="w8a8")
-            return det, {
-                "enabled": True,
-                "mode": "yolov8_pose",
-                "name": "YOLOv8s-Pose · w8a8",
-                "note": "Multi-person detection enabled (Pandora YOLOv8s-Pose W8A8).",
-            }
-        except Exception as exc:
-            prefix = "Failed to load YOLOv8s-Pose" if explicit else "Optional YOLOv8s-Pose unavailable"
-            return None, {
-                "enabled": False,
-                "mode": "fallback",
-                "name": "none",
-                "note": f"{prefix} ({exc}); falling back to single-person centered crop.",
-            }
-
     try:
         from pandora_yolov5 import ObjectDetectionModel
     except ImportError:
@@ -138,8 +90,8 @@ def _load_person_detector(yolo_dir: Optional[Path]) -> Tuple[Any, Dict[str, Any]
             "mode": "fallback",
             "name": "none",
             "note": (
-                "No upstream detector SDK installed; falling back to single-person centered crop. "
-                "Install pandora_yolov8_pose with upstream_models/yolov8s_pose to enable multi-person detection."
+                "pandora_yolov5 is not installed; falling back to single-person centered crop. "
+                "Install pandora_yolov5 from APLUX-Pandora/YOLOv5 to enable multi-person detection."
             ),
         }
 
@@ -224,25 +176,15 @@ class PoseService:
         hmr_ms = 0.0
 
         if self.detector is not None:
-            if self.detector_info.get("mode") == "yolov8_pose":
-                det_res = self.detector(
-                    rgb,
-                    score_threshold=score_threshold,
-                    max_detections=self.max_persons,
-                )
-                yolo_ms = float(det_res.inference_ms)
-                boxes = [tuple(float(v) for v in b) for b in det_res.boxes]
-                scores = [float(s) for s in det_res.det_scores]
-            else:
-                det_res = self.detector(
-                    rgb,
-                    score_threshold=score_threshold,
-                    class_id=0,
-                    max_detections=self.max_persons,
-                )
-                yolo_ms = float(det_res.inference_ms)
-                boxes = [tuple(float(v) for v in b) for b in det_res.boxes]
-                scores = [float(s) for s in det_res.scores]
+            det_res = self.detector(
+                rgb,
+                score_threshold=score_threshold,
+                class_id=0,
+                max_detections=self.max_persons,
+            )
+            yolo_ms = float(det_res.inference_ms)
+            boxes = [tuple(float(v) for v in b) for b in det_res.boxes]
+            scores = [float(s) for s in det_res.scores]
             if boxes:
                 poses = self.hmr.estimate(bgr, bboxes=boxes, scores=scores)
                 hmr_ms = float(self.hmr.last_inference_ms)
@@ -371,11 +313,10 @@ def main() -> None:
     )
     parser.add_argument(
         "--yolo-dir",
-        "--pose-dir",
         dest="yolo_dir",
         type=Path,
         default=None,
-        help="Optional path to upstream YOLOv8s-Pose W8A8 model directory (or set PANDORA_YOLO_MODEL)",
+        help="Optional path to upstream YOLOv5s W8A8 model directory (or set PANDORA_YOLO_MODEL)",
     )
     parser.add_argument(
         "--max-persons",

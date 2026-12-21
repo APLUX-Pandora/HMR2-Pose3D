@@ -90,4 +90,4 @@ finally:
 
 ## Advanced
 
-For multi-person scenes, pair `HMR2Estimator` with an upstream person detector such as `YOLOv8s-Pose` (`w8a8`, from `APLUX-Pandora/YOLOv8-Pose`) and pass `bboxes` / `scores` into `estimate()` (see `examples/python/estimate_yolov8_pose_combo.py` in [examples](../examples/README.md)). For CPU affinity, QNN performance modes, priority, and NPU device selection, see [Runtime](RUNTIME_API.md).
+For multi-person scenes, pair `HMR2Estimator` with an upstream person detector such as `YOLOv5s` (`w8a8`, `class_id=0`, from `APLUX-Pandora/YOLOv5`) and pass `bboxes` / `scores` into `estimate()` (see `examples/python/estimate_yolov5_combo.py` in [examples](../examples/README.md)). For CPU affinity, QNN performance modes, priority, and NPU device selection, see [Runtime](RUNTIME_API.md).
