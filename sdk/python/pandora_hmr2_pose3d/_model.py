@@ -178,6 +178,10 @@ def _load_library(lib_path: Optional[str] = None) -> ctypes.CDLL:
         ctypes.c_void_p, ctypes.POINTER(_Image), ctypes.POINTER(_BBox), ctypes.c_size_t, ctypes.POINTER(_Pose3D)
     ]
     lib.phmr2_estimate_batch.restype = ctypes.c_int
+    lib.phmr2_estimate_images_batch.argtypes = [
+        ctypes.c_void_p, ctypes.POINTER(_Image), ctypes.POINTER(_BBox), ctypes.c_size_t, ctypes.POINTER(_Pose3D)
+    ]
+    lib.phmr2_estimate_images_batch.restype = ctypes.c_int
     lib.phmr2_close.argtypes = [ctypes.c_void_p]
     lib.phmr2_close.restype = None
     return lib
@@ -436,6 +440,71 @@ class HMR2Estimator:
             _raise_c_error(rc, msg)
         return [
             self._wrap_pose(c_outs[i], bboxes[i], scores[i] if scores is not None else 1.0)
+            for i in range(n)
+        ]
+
+    def estimate_batch(
+        self,
+        image: ImageInput,
+        bboxes: Sequence[Sequence[float]],
+        scores: Optional[Sequence[float]] = None,
+        color: str = "bgr",
+    ) -> List[Pose3DResult]:
+        """Estimate 3D poses for multiple person bounding boxes in one image via QNN Batch Multiplier."""
+        return self.estimate(image, bboxes=bboxes, scores=scores, color=color)
+
+    def estimate_images_batch(
+        self,
+        images: Sequence[ImageInput],
+        bboxes: Optional[Sequence[Optional[Sequence[float]]]] = None,
+        scores: Optional[Sequence[float]] = None,
+        color: str = "bgr",
+    ) -> List[Pose3DResult]:
+        """Estimate 3D poses for multiple independent images (each with optional bbox) via QNN Batch Multiplier."""
+        self._ensure_open()
+        n = len(images)
+        if bboxes is not None and len(bboxes) != n:
+            raise ValueError(f"bboxes length ({len(bboxes)}) must match images length ({n})")
+        if scores is not None and len(scores) != n:
+            raise ValueError(f"scores length ({len(scores)}) must match images length ({n})")
+        if n == 0:
+            return []
+
+        c_imgs = (_Image * n)()
+        dims: List[Tuple[int, int]] = []
+        keepalives: List[Tuple[Any, ...]] = []
+        for i, img in enumerate(images):
+            c_img, w, h, ka = _prepare_image(img, color)
+            c_imgs[i] = c_img
+            dims.append((w, h))
+            keepalives.append(ka)
+
+        if bboxes is None:
+            c_boxes_arg = None
+            out_bboxes = [[0.0, 0.0, float(w), float(h)] for (w, h) in dims]
+        else:
+            c_boxes = (_BBox * n)()
+            out_bboxes = []
+            for i, b in enumerate(bboxes):
+                if b is None:
+                    w, h = dims[i]
+                    box_vals = [0.0, 0.0, float(w), float(h)]
+                else:
+                    arr = np.asarray(b, dtype=np.float32)
+                    if arr.shape != (4,) or not np.isfinite(arr).all():
+                        raise ValueError(f"Expected bbox of shape (4,) with finite coordinates at index {i}, got {arr.shape}")
+                    box_vals = [float(arr[0]), float(arr[1]), float(arr[2]), float(arr[3])]
+                c_boxes[i] = _BBox(box_vals[0], box_vals[1], box_vals[2], box_vals[3])
+                out_bboxes.append(box_vals)
+            c_boxes_arg = c_boxes
+
+        c_outs = (_Pose3D * n)()
+        rc = self._lib.phmr2_estimate_images_batch(self._handle, c_imgs, c_boxes_arg, n, c_outs)
+        if rc != PHMR2_OK:
+            msg = self._lib.phmr2_last_error().decode("utf-8", errors="replace")
+            _raise_c_error(rc, msg)
+        return [
+            self._wrap_pose(c_outs[i], out_bboxes[i], scores[i] if scores is not None else 1.0)
             for i in range(n)
         ]
 

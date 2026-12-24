@@ -16,6 +16,7 @@ extern "C" {
 #define PHMR2_NUM_JOINTS 24u
 #define PHMR2_NUM_BODY_JOINTS 23u
 #define PHMR2_NUM_BETAS 10u
+#define PHMR2_MAX_BATCH 32u
 
 typedef struct phmr2_model phmr2_model_t;
 
@@ -92,10 +93,18 @@ PHMR2_API const char *phmr2_joint_name(uint32_t index);
 PHMR2_API int phmr2_estimate(phmr2_model_t *model, const phmr2_image_t *image,
                              const phmr2_bbox_t *bbox, phmr2_pose3d_t *out_pose);
 
-/* Estimate 3D poses for count persons in one frame (or per-person image array). */
+/* Estimate 3D poses for count persons in one frame using QNN Batch Multiplier. */
 PHMR2_API int phmr2_estimate_batch(phmr2_model_t *model, const phmr2_image_t *image,
                                    const phmr2_bbox_t *bboxes, size_t count,
                                    phmr2_pose3d_t *out_poses);
+
+/* Estimate 3D poses for count independent images (each with optional bbox) using QNN Batch Multiplier.
+ * If bboxes is NULL, each image uses a centered 4:3 crop of that frame. */
+PHMR2_API int phmr2_estimate_images_batch(phmr2_model_t *model,
+                                          const phmr2_image_t *images,
+                                          const phmr2_bbox_t *bboxes,
+                                          size_t count,
+                                          phmr2_pose3d_t *out_poses);
 
 /* Estimate 3D pose from a pre-cropped RGB24 image (width x height == model input size). */
 PHMR2_API int phmr2_estimate_cropped(phmr2_model_t *model, const uint8_t *rgb_data,
@@ -103,6 +112,17 @@ PHMR2_API int phmr2_estimate_cropped(phmr2_model_t *model, const uint8_t *rgb_da
                                      float crop_cx, float crop_cy,
                                      float crop_box_w, float crop_box_h,
                                      phmr2_pose3d_t *out_pose);
+
+/* Estimate 3D poses from count pre-cropped RGB24 images using QNN Batch Multiplier. */
+PHMR2_API int phmr2_estimate_cropped_batch(phmr2_model_t *model,
+                                           const uint8_t *const *rgb_crops,
+                                           uint32_t width, uint32_t height,
+                                           const float *crop_cx,
+                                           const float *crop_cy,
+                                           const float *crop_box_w,
+                                           const float *crop_box_h,
+                                           size_t count,
+                                           phmr2_pose3d_t *out_poses);
 
 PHMR2_API void phmr2_close(phmr2_model_t *model);
 

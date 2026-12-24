@@ -17,7 +17,7 @@ cc -std=c99 -I sdk/include your_app.c -L sdk/lib -L"$runtime_dir" -Wl,--no-as-ne
 ## Lifecycle
 
 ```text
-phmr2_open -> phmr2_model_info -> phmr2_estimate / phmr2_estimate_batch / phmr2_estimate_cropped ... -> phmr2_close
+phmr2_open -> phmr2_model_info -> phmr2_estimate / phmr2_estimate_batch / phmr2_estimate_images_batch / phmr2_estimate_cropped(_batch) ... -> phmr2_close
 ```
 
 If `phmr2_open` fails, no handle is created and the caller can inspect `phmr2_last_error()` and retry after fixing the configuration or model path. After `phmr2_close(model)`, the handle must not be used again; passing `NULL` to `phmr2_close` is a no-op.
@@ -33,8 +33,10 @@ If `phmr2_open` fails, no handle is created and the caller can inspect `phmr2_la
 | `phmr2_model_info` | Query input dimensions, joint count, and target metadata | `int` |
 | `phmr2_joint_name` | Return the SMPL joint name for index `0..23` | `const char *` |
 | `phmr2_estimate` | Run 3D pose estimation for one person (or centered crop if `bbox == NULL`) | `int` |
-| `phmr2_estimate_batch` | Run 3D pose estimation for `count` bounding boxes in one image | `int` |
+| `phmr2_estimate_batch` | Run batched 3D pose estimation for `count` bounding boxes in one image via QNN Batch Multiplier (chunked by `PHMR2_MAX_BATCH = 32`) | `int` |
+| `phmr2_estimate_images_batch` | Run batched 3D pose estimation for `count` independent images (with optional per-image `bboxes`) via QNN Batch Multiplier | `int` |
 | `phmr2_estimate_cropped` | Run 3D pose estimation on a pre-cropped RGB24 buffer matching model input size | `int` |
+| `phmr2_estimate_cropped_batch` | Run batched 3D pose estimation on `count` pre-cropped RGB24 buffers via QNN Batch Multiplier | `int` |
 | `phmr2_close` | Release the model handle and backend resources | `void` |
 
 ## Error codes

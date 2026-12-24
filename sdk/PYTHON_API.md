@@ -22,7 +22,9 @@ with HMR2Estimator.from_pretrained("models", precision="w8a16") as est:
 | --- | --- | --- | --- |
 | `HMR2Estimator.from_pretrained` | `(model_dir, *, precision="w8a16", runtime=None)` | `HMR2Estimator` | Recommended loader for a local model folder |
 | `HMR2Estimator` | `(model_dir, precision="w8a16", *, runtime=None, lib_path=None)` | `HMR2Estimator` | Direct constructor for a local model folder |
-| `HMR2Estimator.estimate` | `(image, bboxes=None, scores=None, color="bgr")` | `List[Pose3DResult]` | Estimate 3D pose from path, PIL image, NumPy BGR/RGB, or `NV12Image` |
+| `HMR2Estimator.estimate` | `(image, bboxes=None, scores=None, color="bgr")` | `List[Pose3DResult]` | Estimate 3D pose from path, PIL image, NumPy BGR/RGB, or `NV12Image` (multi-bbox runs batched NPU execution) |
+| `HMR2Estimator.estimate_batch` | `(image, bboxes, scores=None, color="bgr")` | `List[Pose3DResult]` | Estimate 3D poses for multiple person boxes in one image via QNN Batch Multiplier |
+| `HMR2Estimator.estimate_images_batch` | `(images, bboxes=None, scores=None, color="bgr")` | `List[Pose3DResult]` | Estimate 3D poses for multiple independent images (optional per-image bbox) via QNN Batch Multiplier |
 | `HMR2Estimator.info` | property | `ModelInfo` | Read model input size, joint count, focal length, and active target |
 | `HMR2Estimator.last_inference_ms` | property | `float` | Last native QNN NPU execution latency in milliseconds |
 | `HMR2Estimator.close` | `()` | `None` | Release the model; safe to call twice |
@@ -40,6 +42,15 @@ with HMR2Estimator.from_pretrained("models", precision="w8a16") as est:
 | `bboxes` | `Optional[Sequence[Tuple[float, float, float, float]]]` | `None` | `[x1, y1, x2, y2]` pixels | Upstream person bounding boxes; when `None`, runs a centered `4:3` single-person crop |
 | `scores` | `Optional[Sequence[float]]` | `None` | `[0.0, 1.0]` | Optional detection confidence scores aligned with `bboxes` |
 | `color` | `str` | `"bgr"` | `"bgr"` or `"rgb"` | Channel order for NumPy `(H, W, 3)` arrays; ignored for file paths, PIL images, and `NV12Image` |
+
+### `HMR2Estimator.estimate_images_batch`
+
+| Parameter | Type | Default | Range / unit | Meaning |
+| --- | --- | --- | --- | --- |
+| `images` | `Sequence[ImageInput]` | required | 0 or more supported images | Independent input frames (automatically chunked in batches of up to 32 on NPU) |
+| `bboxes` | `Optional[Sequence[Optional[Tuple[float, float, float, float]]]]` | `None` | `[x1, y1, x2, y2]` pixels per image | Optional per-image bounding boxes; `None` runs centered `4:3` crops |
+| `scores` | `Optional[Sequence[float]]` | `None` | `[0.0, 1.0]` | Optional confidence scores aligned with `images` |
+| `color` | `str` | `"bgr"` | `"bgr"` or `"rgb"` | Channel order for NumPy `(H, W, 3)` arrays |
 
 ### Supported input types
 
